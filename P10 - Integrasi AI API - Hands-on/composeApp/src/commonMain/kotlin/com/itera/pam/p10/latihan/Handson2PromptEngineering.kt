@@ -16,17 +16,13 @@ import androidx.compose.ui.unit.dp
 import com.itera.pam.p10.MockAiRepository
 import kotlinx.coroutines.launch
 
-// Hands-on 2: Prompt Engineering — System Instruction
-// Tugas: lengkapi buildPrompt() agar menambahkan instruksi "system" di depan
-// pertanyaan pengguna, supaya gaya jawaban AI konsisten.
-
 fun buildPrompt(userInput: String): String {
-    // TODO 1: Buat systemInstruction, misalnya:
-    //   "Kamu adalah asisten yang menjawab singkat, maksimal 2 kalimat, dalam Bahasa Indonesia."
-    // TODO 2: Gabungkan systemInstruction + userInput jadi satu prompt lengkap
-    //         (mis. dipisah baris kosong), lalu return hasilnya.
+    // TODO 1: instruksi sistem
+    val systemInstruction =
+        "Kamu adalah asisten yang menjawab singkat, maksimal 2 kalimat, dalam Bahasa Indonesia."
 
-    return userInput // TODO: masih mengembalikan input mentah, belum ada instruksi sistem
+    // TODO 2: gabungkan instruksi + pertanyaan pengguna, dipisah baris kosong
+    return "$systemInstruction\n\n$userInput"
 }
 
 private val mockRepository = MockAiRepository()

@@ -18,20 +18,19 @@ import com.itera.pam.p10.GEMINI_API_KEY
 import com.itera.pam.p10.GEMINI_BASE_URL
 import com.itera.pam.p10.GEMINI_MODEL
 import io.ktor.client.HttpClient
+import io.ktor.client.call.body                          // TAMBAHAN
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.request.post                       // TAMBAHAN
+import io.ktor.client.request.setBody                    // TAMBAHAN
+import io.ktor.client.statement.bodyAsText               // TAMBAHAN
+import io.ktor.http.ContentType                          // TAMBAHAN
+import io.ktor.http.contentType                          // TAMBAHAN
+import io.ktor.http.isSuccess                            // TAMBAHAN
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.CancellationException          // TAMBAHAN
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-
-// Hands-on 1: Panggil AI API Dasar (Gemini)
-// Tugas: lengkapi RealAiRepository.ask() supaya benar-benar memanggil
-// Gemini API lewat Ktor, lalu parsing responsnya menjadi teks jawaban.
-//
-// Bentuk request Gemini (POST, JSON):
-//   { "contents": [ { "parts": [ { "text": "<prompt>" } ] } ] }
-// Bentuk response (disederhanakan):
-//   { "candidates": [ { "content": { "parts": [ { "text": "<jawaban>" } ] } } ] }
 
 @Serializable
 data class GeminiPart(val text: String)
@@ -57,23 +56,46 @@ class RealAiRepository(
 ) : AiRepository {
 
     override suspend fun ask(prompt: String): Result<String> {
-        // TODO 1: Buat request body:
-        //   val requestBody = GeminiRequest(contents = listOf(GeminiContent(listOf(GeminiPart(prompt)))))
-        // TODO 2: Kirim POST ke "$GEMINI_BASE_URL/$GEMINI_MODEL:generateContent?key=$GEMINI_API_KEY"
-        //   val response = client.post(url) {
-        //       contentType(ContentType.Application.Json)
-        //       setBody(requestBody)
-        //   }
-        // TODO 3: Ambil body sebagai GeminiResponse:
-        //   val geminiResponse = response.body<GeminiResponse>()
-        // TODO 4: Ambil teks jawabannya:
-        //   val text = geminiResponse.candidates?.firstOrNull()?.content?.parts?.firstOrNull()?.text
-        //   Jika `text` null (mis. jawaban diblokir safety filter Gemini),
-        //   kembalikan Result.failure(Exception("Tidak ada jawaban dari Gemini (mungkin kena safety filter)"))
-        // TODO 5: Bungkus semuanya dalam try/catch, kembalikan Result.failure(e)
-        //   kalau terjadi exception (mis. HTTP error, network error)
+        // TODO 5: semua dibungkus try/catch
+        return try {
+            // TODO 1: request body
+            val requestBody = GeminiRequest(
+                contents = listOf(GeminiContent(listOf(GeminiPart(prompt))))
+            )
 
-        return Result.failure(NotImplementedError("Lengkapi TODO 1-5 di RealAiRepository.ask()"))
+            // TODO 2: kirim POST
+            val url = "$GEMINI_BASE_URL/$GEMINI_MODEL:generateContent?key=$GEMINI_API_KEY"
+            val response = client.post(url) {
+                contentType(ContentType.Application.Json)
+                setBody(requestBody)
+            }
+
+            // Ktor tidak melempar exception untuk status 4xx/5xx, jadi cek manual
+            if (!response.status.isSuccess()) {
+                return Result.failure(
+                    Exception("HTTP ${response.status.value}: ${response.bodyAsText()}")
+                )
+            }
+
+            // TODO 3: decode response
+            val geminiResponse = response.body<GeminiResponse>()
+
+            // TODO 4: ambil teks jawaban
+            val text = geminiResponse.candidates
+                ?.firstOrNull()?.content?.parts?.firstOrNull()?.text
+
+            if (text == null) {
+                Result.failure(
+                    Exception("Tidak ada jawaban dari Gemini (mungkin kena safety filter)")
+                )
+            } else {
+                Result.success(text)
+            }
+        } catch (e: CancellationException) {
+            throw e // jangan telan pembatalan coroutine
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 }
 
