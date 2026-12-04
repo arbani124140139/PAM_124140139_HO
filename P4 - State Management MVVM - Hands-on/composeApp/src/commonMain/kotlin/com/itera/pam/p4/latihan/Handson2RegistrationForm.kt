@@ -12,19 +12,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-// Latihan 2: Form dengan State Hoisting (slide P4 hal. 30)
-// Tugas: Buat reusable TextField component dengan state hoisting —
-// komponennya sendiri STATELESS (tidak punya state internal), state-nya
-// dipegang oleh parent (RegistrationForm) dan dikirim turun lewat parameter.
-//
-// Checklist:
-// [ ] Stateless LabeledTextField
-// [ ] Parameter: value, onValueChange
-// [ ] State hoisted ke parent
-// [ ] Name dan Email field
-// [ ] Preview yang menampilkan "Hello, [name]!"
-// [ ] Gunakan 1 komponen untuk kedua field
-
 // Stateless TextField component
 @Composable
 fun LabeledTextField(
@@ -32,7 +19,11 @@ fun LabeledTextField(
     value: String,
     onValueChange: (String) -> Unit
 ) {
-    // TODO: Implement dengan OutlinedTextField(value = value, onValueChange = onValueChange, label = { Text(label) })
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) }
+    )
 }
 
 // Parent yang menyimpan state
@@ -49,7 +40,15 @@ fun Handson2Screen() {
             value = name,
             onValueChange = { name = it }
         )
-        // TODO: Tambahkan email field pakai LabeledTextField yang sama, hoisted ke `email`
-        // TODO: Tampilkan preview data, misal: Text("Hello, $name! Email: $email")
+
+        // Komponen yang sama dipakai ulang, state-nya hoisted ke `email`
+        LabeledTextField(
+            label = "Email",
+            value = email,
+            onValueChange = { email = it }
+        )
+
+        // Preview data
+        Text("Hello, $name! Email: $email")
     }
 }
