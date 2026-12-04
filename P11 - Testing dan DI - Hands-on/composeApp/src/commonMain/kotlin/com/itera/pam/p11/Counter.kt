@@ -1,24 +1,34 @@
-package com.itera.pam.p11
+package com.itera.pam.p11.latihan
 
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import com.itera.pam.p11.Counter
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
-// Kelas produksi kecil yang dipakai di ketiga latihan pertemuan ini sebagai
-// "unit" yang diuji.
-class Counter {
-    private val _value = MutableStateFlow(0)
-    val value: StateFlow<Int> = _value.asStateFlow()
+class CounterTest {
 
-    fun increment() {
-        _value.value += 1
+    @Test
+    fun increment_menambahSatu() {
+        // Arrange
+        val counter = Counter()
+        // Act
+        counter.increment()
+        // Assert
+        assertEquals(1, counter.value.value)
     }
 
-    fun decrement() {
-        if (_value.value > 0) _value.value -= 1
+    @Test
+    fun decrement_tidakKurangDariNol() {
+        val counter = Counter()
+        counter.decrement()
+        assertEquals(0, counter.value.value)
     }
 
-    fun reset() {
-        _value.value = 0
+    @Test
+    fun reset_mengembalikanKeNol() {
+        val counter = Counter()
+        counter.increment()
+        counter.increment()
+        counter.reset()
+        assertEquals(0, counter.value.value)
     }
 }

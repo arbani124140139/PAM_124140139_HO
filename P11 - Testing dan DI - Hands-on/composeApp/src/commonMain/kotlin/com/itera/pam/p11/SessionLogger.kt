@@ -1,20 +1,44 @@
-package com.itera.pam.p11
+package com.itera.pam.p11.latihan
 
+import com.itera.pam.p11.ClockProvider
+import com.itera.pam.p11.SessionLogger
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.time.Duration
-import kotlin.time.TimeMark
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TestTimeSource
+import kotlin.time.TimeSource
 
-// Mencatat berapa lama satu "sesi" berlangsung, menggunakan ClockProvider
-// yang di-inject (bukan memanggil TimeSource.Monotonic langsung) supaya
-// class ini gampang diuji dengan waktu palsu yang terkontrol.
-class SessionLogger(private val clock: ClockProvider) {
-    private var startMark: TimeMark? = null
+class FakeClockProvider(
+    private val testTimeSource: TestTimeSource = TestTimeSource()
+) : ClockProvider, TimeSource by testTimeSource {
 
-    fun startSession() {
-        startMark = clock.markNow()
+    // Majukan jam palsu secara manual
+    fun advanceBy(duration: Duration) {
+        testTimeSource += duration
+    }
+}
+
+class SessionLoggerTest {
+
+    @Test
+    fun endSession_mengembalikanDurasiSesuaiJamPalsu() {
+        val clock = FakeClockProvider()
+        val logger = SessionLogger(clock)
+
+        logger.startSession()
+        clock.advanceBy(5.seconds)
+
+        assertEquals(5.seconds, logger.endSession())
     }
 
-    fun endSession(): Duration {
-        val start = startMark ?: error("Sesi belum dimulai — panggil startSession() dulu")
-        return start.elapsedNow()
+    @Test
+    fun endSession_tanpaStartSession_melemparError() {
+        val logger = SessionLogger(FakeClockProvider())
+
+        assertFailsWith<IllegalStateException> {
+            logger.endSession()
+        }
     }
 }
